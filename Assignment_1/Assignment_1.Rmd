@@ -1,0 +1,80 @@
+---
+title: "Assignment 1 - Introduction to R"
+author: "Mahathi Kalluri"
+date: "2026-11-29"
+output: html_document
+---
+
+## 1. Importing the Dataset
+
+```{r}
+# Source: BA 64060 Canvas - CSV Files - UniversalBank.csv
+
+bank <- read.csv("UniversalBank.csv")
+head(bank)
+```
+## 2. Descriptive Statistics for Quantitative Variables
+
+```{r}
+# Descriptive statistics for Age
+mean(bank$Age)
+median(bank$Age)
+sd(bank$Age)
+
+# Descriptive statistics for Income
+mean(bank$Income)
+median(bank$Income)
+sd(bank$Income)
+```
+**Interpretation:**
+
+From the above results, I observed that the average age of the customers is around 45 years and the median is also 45. The standard deviation is 11.46, which shows the variation in the age of customers.
+Coming to income, the mean is 73.77 and the median is 64, with a standard deviation of 46.03. Since the mean is higher than the median, I can say that the income distribution may be skewed towards the right.
+
+## 3. Descriptive Statistics for Categorical Variables
+
+```{r}
+# Frequency of education categories
+table(bank$Education)
+
+# Frequency of credit card customers
+table(bank$CreditCard)
+```
+**Interpretation:**
+
+From the above results, I observed that education category 1 has the highest number of customers with 2096, followed by category 3 with 1501 customers and category 2 with 1403 customers.
+Coming to credit cards, 3530 customers do not have a credit card issued by the bank, whereas 1470 customers have one. From this, I can say that the majority of customers do not have a credit card issued by the bank.
+
+## 4. Variable Transformation
+
+```{r}
+# Calculate the average income
+Mean_income = mean(bank$Income)
+
+# Calculate the difference between income and its mean
+Income_diff = bank$Income - Mean_income
+
+head(Income_diff)
+```
+**Interpretation:**
+
+I transformed the Income variable by subtracting the mean income from each customer's income. From the above results, I observed that negative values represent customers having income below the average, whereas positive values represent customers having income above the average. For example, the fourth customer has an income of 26.23 above the average income.
+
+## 5. Histogram of Income
+
+```{r}
+hist(bank$Income)
+```
+**Interpretation:**
+
+From the above histogram, I observed that most of the customers have income between 20 and 100. As the income increases beyond this range, the number of customers gradually decreases. The histogram has a longer tail towards the right, which shows that the income distribution is right-skewed. This also supports my earlier observation where the mean income was higher than the median income.
+
+## 6. Scatterplot of Age and Income
+
+```{r}
+plot(bank$Age, bank$Income)
+```
+**Interpretation:**
+
+From the above scatter plot, I observed that the income of customers varies across different age groups. There are customers with both high and low incomes in almost every age group. I do not see any clear increasing or decreasing pattern in the scatter plot. From this, I can say that there does not appear to be a strong relationship between age and income.
+
