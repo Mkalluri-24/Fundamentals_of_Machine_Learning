@@ -1,0 +1,290 @@
+---
+title: "Assignment 2 - k-NN Classification"
+author: "Mahathi Kalluri"
+date: "2026-11-29"
+output: html_document
+---
+
+## Question 1
+
+**1(a) Importing the Dataset**
+
+```{r}
+bank <- read.csv("UniversalBank.csv")
+head(bank)
+```
+**1(b) Removing ID and ZIP Code:**
+
+```{r}
+bank <- bank[, -c(1,5)]
+head(bank)
+```
+**1(c) Creating Dummy Variables:**
+
+```{r}
+library(caret)
+
+bank$Education <- as.factor(bank$Education)
+
+education_model <- dummyVars(~Education, data = bank)
+education_dummy <- predict(education_model, bank)
+
+head(education_dummy)
+bank <- cbind(bank, education_dummy)
+bank$Education <- NULL
+head(bank)
+```
+**1(d) Partitioning the Dataset:**
+
+```{r}
+set.seed(123)
+
+train_index <- createDataPartition(bank$Personal.Loan,
+                                   p = 0.6,
+                                   list = FALSE)
+
+train_data <- bank[train_index, ]
+valid_data <- bank[-train_index, ]
+
+dim(train_data)
+dim(valid_data)
+```
+
+**1(e) Normalizing the Data:**
+
+```{r}
+train_x <- train_data[, -7]
+valid_x <- valid_data[, -7]
+
+train_y <- train_data$Personal.Loan
+valid_y <- valid_data$Personal.Loan
+
+normal_model <- preProcess(train_x, method = c("center", "scale"))
+
+train_normal <- predict(normal_model, train_x)
+valid_normal <- predict(normal_model, valid_x)
+
+head(train_normal)
+```
+**1(f) Classifying the Customer Using k = 1 :**
+
+```{r}
+new_customer <- data.frame(
+  Age = 40,
+  Experience = 10,
+  Income = 84,
+  Family = 2,
+  CCAvg = 2,
+  Mortgage = 0,
+  Securities.Account = 0,
+  CD.Account = 0,
+  Online = 1,
+  CreditCard = 1,
+  Education.1 = 0,
+  Education.2 = 1,
+  Education.3 = 0
+)
+
+customer_normal <- predict(normal_model, new_customer)
+
+customer_normal
+library(class)
+
+prediction_k1 <- knn(train = train_normal,
+                     test = customer_normal,
+                     cl = train_y,
+                     k = 1,
+                     prob = TRUE)
+
+prediction_k1
+```
+**1(g) Interpretation:**
+
+From the above output, I can see that the customer is classified as 0 when k = 1. This means the customer is not likely to accept the personal loan offer. The nearest neighbor belongs to class 0, so the proportion of votes for loan acceptance is 0, which is less than the cutoff value of 0.5.
+
+## Question 2
+
+**2(a) Testing Different Values of k:**
+
+```{r}
+set.seed(123)
+
+search_grid <- expand.grid(k = c(1,3,5,7,9,11,13,15,17,19))
+
+knn_model <- train(train_x, as.factor(train_y),
+                   method = "knn",
+                   tuneGrid = search_grid,
+                   preProcess = c("center", "scale"))
+
+knn_model
+```
+**2(b) Selecting the Best k:**
+
+From the bootstrapping results, k = 1 gives the highest accuracy of approximately 95.35%. As the value of k increases, the accuracy generally decreases. A smaller value of k can lead to overfitting, whereas a larger value of k may ignore important information from the predictors. Based on the accuracy obtained, I selected k = 1 as the best value among the tested values, although there is a possibility of overfitting.
+
+## Question 3
+
+**3(a) Confusion Matrix for Validation Data:**
+
+```{r}
+library(gmodels)
+
+valid_prediction <- knn(train = train_normal,
+                         test = valid_normal,
+                         cl = train_y,
+                         k = 1)
+
+CrossTable(x = valid_y,
+           y = valid_prediction,
+           prop.chisq = FALSE)
+```
+**3(b) Calculating Accuracy:**
+
+Accuracy = (TP + TN) / Total Observations
+
+```{r}
+TP <- 151
+TN <- 1776
+
+accuracy <- (TP + TN)/2000
+accuracy * 100
+```
+**3(c) Interpretation:**
+
+From the confusion matrix, out of 2000 customers,1927 customers are correctly classified and 73 customers are incorrectly classified. By using the accuracy formula,I obtained an accuracy of 96.35% for the validation data when k = 1.
+
+## Question 4
+
+**4(a) Classifying the Customer Using Best k:**
+
+```{r}
+best_k <- 1
+
+prediction_best <- knn(train = train_normal,
+                       test = customer_normal,
+                       cl = train_y,
+                       k = best_k,
+                       prob = TRUE)
+
+prediction_best
+```
+**4(b) Interpretation:**
+
+Using the best value of k obtained in Question 2,the customer is classified as 0. Since the best k is 1, the result is the same as Question 1.Therefore, the customer is predicted to not accept the personal loan offer.
+
+## Question 5
+
+**5(a) Repartitioning the Dataset:**
+
+```{r}
+set.seed(123)
+
+train_index2 <- createDataPartition(bank$Personal.Loan,
+                                    p = 0.5,
+                                    list = FALSE)
+
+train_data2 <- bank[train_index2, ]
+remaining_data <- bank[-train_index2, ]
+
+valid_index2 <- createDataPartition(remaining_data$Personal.Loan,
+                                    p = 0.6,
+                                    list = FALSE)
+
+valid_data2 <- remaining_data[valid_index2, ]
+test_data2 <- remaining_data[-valid_index2, ]
+
+dim(train_data2)
+dim(valid_data2)
+dim(test_data2)
+```
+**5(b) Separating Predictors and Labels:**
+
+```{r}
+train_x2 <- train_data2[, -7]
+valid_x2 <- valid_data2[, -7]
+test_x2 <- test_data2[, -7]
+
+train_y2 <- train_data2$Personal.Loan
+valid_y2 <- valid_data2$Personal.Loan
+test_y2 <- test_data2$Personal.Loan
+```
+
+**5(c) Normalizing the Data:**
+
+```{r}
+normal_model2 <- preProcess(train_x2,
+                            method = c("center", "scale"))
+
+train_normal2 <- predict(normal_model2, train_x2)
+valid_normal2 <- predict(normal_model2, valid_x2)
+test_normal2 <- predict(normal_model2, test_x2)
+
+head(train_normal2)
+```
+**5(d) Applying k-NN Using Best k:**
+
+```{r}
+train_prediction2 <- knn(train = train_normal2,
+                         test = train_normal2,
+                         cl = train_y2,
+                         k = best_k)
+
+valid_prediction2 <- knn(train = train_normal2,
+                         test = valid_normal2,
+                         cl = train_y2,
+                         k = best_k)
+
+test_prediction2 <- knn(train = train_normal2,
+                        test = test_normal2,
+                        cl = train_y2,
+                        k = best_k)
+```
+
+**5(e) Confusion Matrices:**
+
+#### Training Data
+
+```{r}
+CrossTable(x = train_y2,
+           y = train_prediction2,
+           prop.chisq = FALSE)
+```
+
+#### Validation Data
+
+```{r}
+CrossTable(x = valid_y2,
+           y = valid_prediction2,
+           prop.chisq = FALSE)
+```
+
+#### Testing Data
+
+```{r}
+CrossTable(x = test_y2,
+           y = test_prediction2,
+           prop.chisq = FALSE)
+```
+**5(f) Calculating Accuracy:**
+
+Accuracy = (TP + TN) / Total Observations
+
+```{r}
+train_accuracy <- (229 + 2271)/2500
+train_accuracy * 100
+
+valid_accuracy <- (101 + 1335)/1500
+valid_accuracy * 100
+
+test_accuracy <- (79 + 885)/1000
+test_accuracy * 100
+```
+**5(g) Comparison and Interpretation:**
+
+From the above confusion matrices, I obtained an accuracy of 100% for training data, 95.73% for validation data and 96.4% for testing data.
+
+The training data has the highest accuracy because k = 1 and each training observation can be its own nearest neighbor. This indicates a possibility of overfitting.
+
+The validation and testing data have slightly lower accuracies because the model is predicting observations that were not used for training.
+
+The testing accuracy is slightly higher than the validation accuracy, which can be due to the differences in the observations present in both datasets.
