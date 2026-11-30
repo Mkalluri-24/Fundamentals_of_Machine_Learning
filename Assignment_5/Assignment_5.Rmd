@@ -1,0 +1,236 @@
+---
+title: "Assignment 5 - Hierarchical Clustering"
+author: "Mahathi Kalluri"
+date: "2026-11-29"
+output: html_document
+---
+
+## Data Preprocessing 
+
+**(a) Importing the Dataset:**
+
+```{r}
+cereals <- read.csv("Cereals.csv")
+head(cereals)
+dim(cereals)
+```
+**(b) Removing Missing Values:**
+
+```{r}
+cereals <- na.omit(cereals)
+head(cereals)
+dim(cereals)
+```
+**(c) Selecting Numerical Variables:**
+
+```{r}
+cereal_data <- cereals[, -c(1,2,3)]
+rownames(cereal_data) <- cereals$name
+
+head(cereal_data)
+dim(cereal_data)
+```
+## Question 1
+
+**1(a) Normalizing the Data:**
+
+```{r}
+cereal_normal <- scale(cereal_data)
+head(cereal_normal)
+```
+**1(a) Interpretation:**
+From the above output, I can see that the numerical variables have been standardized using the scale() function. Since the variables have different units and scales, normalization is necessary so that variables with larger numerical values do not dominate the distance calculations.
+
+**1(b) Calculating Euclidean Distance:**
+
+```{r}
+cereal_distance <- dist(cereal_normal, method = "euclidean")
+```
+
+**1(b) Interpretation:**
+
+I have used Euclidean distance to calculate the distance between the cereals based on the normalized data. Cereals with similar characteristics will have smaller distances between them.
+
+**1(c) Applying AGNES with Different Linkage Methods:**
+
+```{r}
+library(cluster)
+
+hc_single <- agnes(cereal_distance, method = "single")
+hc_complete <- agnes(cereal_distance, method = "complete")
+hc_average <- agnes(cereal_distance, method = "average")
+hc_ward <- agnes(cereal_distance, method = "ward")
+
+print(hc_single$ac)
+print(hc_complete$ac)
+print(hc_average$ac)
+print(hc_ward$ac)
+```
+**1(c) Interpretation:**
+
+I have used the AGNES function to compare the four linkage methods.From the above results, I can see that Ward's method has the highest agglomerative coefficient of 0.9046042, which is closer to 1 compared to the other three methods. Therefore, I would choose Ward's method as it shows a stronger clustering structure.
+
+**1(d) Plotting the Dendrogram using Ward's Method:**
+
+```{r}
+pltree(hc_ward, cex = 0.6, hang = -1,
+       main = "Dendrogram of Cereals using Ward's Method")
+```
+**1(d) Interpretation:**
+
+From the above dendrogram, I can see how the cereals are grouped based on their similarities using Ward's method. The cereals which are more similar are joined at lower heights, whereas the less similar groups are joined at higher heights.
+
+## Question 2
+
+**Selecting the Number of Clusters:**
+
+```{r}
+plot(hc_ward, which.plots = 2, cex = 0.6)
+rect.hclust(as.hclust(hc_ward), k = 4, border = 1:4)
+```
+**Question 2 – Interpretation:**
+From the above dendrogram, I would choose 4 clusters.By dividing the dendrogram into 4 clusters, I can see four different groups of cereals based on their similarities. The first cluster is smaller compared to the other three clusters. Each cluster contains cereals with relatively similar characteristics.
+
+## Question 3
+
+**3(a) Dividing the Dataset into Two Partitions:**
+
+```{r}
+set.seed(123)
+
+index <- sample(1:nrow(cereal_normal), 37)
+
+partition_A <- cereal_normal[index, ]
+partition_B <- cereal_normal[-index, ]
+
+dim(partition_A)
+dim(partition_B)
+```
+**3(a) Interpretation:**
+
+I have randomly divided the normalized dataset into two partitions, A and B. Both partitions contain 37 cereals each. This is done to check the stability of the clusters.
+
+**3(b) Applying Hierarchical Clustering to Partition A:**
+
+```{r}
+distance_A <- dist(partition_A, method = "euclidean")
+
+hc_A <- agnes(distance_A, method = "ward")
+
+pltree(hc_A, cex = 0.6, hang = -1,
+       main = "Dendrogram of Partition A")
+
+clusters_A <- cutree(as.hclust(hc_A), k = 4)
+
+table(clusters_A)
+```
+**3(b) Interpretation:**
+
+I have applied hierarchical clustering to partition A using Ward's method and Euclidean distance. I have divided partition A into 4 clusters, as I selected 4 clusters in Question 2.
+
+**3(c) Calculating the Cluster Centroids:**
+
+```{r}
+centroids_A <- aggregate(partition_A,
+                         by = list(Cluster = clusters_A),
+                         FUN = mean)
+
+centroids_A
+```
+**3(c) Interpretation:**
+
+I have calculated the centroids of the four clusters in partition A by taking the mean of each variable within each cluster. These centroids will be used to assign the cereals in partition B to their nearest cluster.
+
+**3(d) Assigning Partition B to the Nearest Centroid:**
+
+```{r}
+clusters_B <- numeric(nrow(partition_B))
+
+for (i in 1:nrow(partition_B)) {
+  distances <- numeric(4)
+
+  for (j in 1:4) {
+    distances[j] <- sqrt(sum((partition_B[i, ] -
+                       as.numeric(centroids_A[j, -1]))^2))
+  }
+
+  clusters_B[i] <- which.min(distances)
+}
+
+table(clusters_B)
+```
+**3(d) Interpretation:**
+
+I have calculated the Euclidean distance between each cereal in partition B and the four centroids of partition A. Each cereal is assigned to the cluster which has the smallest distance from it.
+
+**3(e) Comparing Cluster Assignments:**
+
+```{r}
+clusters_full <- cutree(as.hclust(hc_ward), k = 4)
+
+clusters_full_B <- clusters_full[-index]
+
+table(clusters_B, clusters_full_B)
+```
+**3(e) Interpretation:**
+
+I have compared the cluster assignments of partition B with the cluster assignments obtained using the entire dataset. This comparison helps me understand whether the clusters remain consistent when the dataset is divided.
+
+**Question 3-Final Interpretation:**
+
+From the above comparison, I can see that clusters 2, 3 and 4 are mostly consistent with the clustering results of the entire dataset. However, the cereals in cluster 1 are distributed across different clusters.Therefore, I would say that the clustering structure is reasonably stable but not completely stable, as some of the cluster assignments have changed after dividing the dataset into two partitions.
+
+## Question 4
+
+**4(a) Selecting Nutritional Variables:**
+
+```{r}
+healthy_data <- cereal_data[, c("calories", "protein",
+                               "fat", "sodium", "fiber",
+                               "carbo", "sugars",
+                               "potass", "vitamins")]
+
+head(healthy_data)
+dim(healthy_data)
+```
+**Q4(a) Interpretation:**
+
+Since the main purpose is to identify healthy cereals for school children, I have selected only the variables related to nutrition. I have not considered shelf, weight, cups and rating as they do not directly represent the nutritional content of the cereals.
+
+**4(b) Normalization of Nutritional Variables-Interpretation:**
+
+In this case, I would not directly normalize all the variables and give them equal importance. Since the main purpose is to identify healthy cereals for children, I would give more importance to cereals with higher fiber and protein and lower sugar and sodium.
+
+The nutritional values should be compared using meaningful dietary requirements and comparable serving sizes rather than simply using their original numerical values, as they have different units.
+
+**4(c) Identifying the Healthy Cluster:**
+
+```{r}
+healthy_clusters <- aggregate(healthy_data,
+                              by = list(Cluster = clusters_full),
+                              FUN = mean)
+
+healthy_clusters
+```
+**4(c) Interpretation:**
+
+From the above results, I would choose cluster 1 as it contains cereals with higher protein, fiber and potassium compared to the other clusters. It also has relatively low sugar content. However, the sodium content is slightly higher. Overall, I would consider cluster 1 as a better option based on the nutritional values.
+
+**4(d) Displaying the Healthy Cereals:**
+
+```{r}
+healthy_cereals <- healthy_data[clusters_full == 1, ]
+healthy_cereals
+```
+**4(d) Final Interpretation:**
+
+From the above results, I can see that cluster 1 contains three cereals, which are 100% Bran, All-Bran and All-Bran with Extra Fiber.
+
+Among these three cereals, I would prefer All-Bran with Extra Fiber as it has zero sugar,
+zero fat and the highest fiber content.
+
+However, the sodium content and serving sizes should also be considered before selecting these cereals for daily consumption by school children.
+
+
+
+
